@@ -1,14 +1,20 @@
 # -*- mode: dockerfile; coding: utf-8 -*-
 FROM rust:alpine AS build
-RUN apk add make libffi-dev clang rsync git musl-dev gcompat bash
+RUN apk add git bash make musl-dev clang clang-dev cmake pkgconf \
+  autoconf automake libtool rsync zlib-dev zlib-static libffi-dev gcompat diffutils findutils
+ENV RUSTUP_TOOLCHAIN=nightly-2026-10-27
+ENV CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C target-feature=-crt-static"
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C target-feature=-crt-static"
 WORKDIR /build
 RUN git clone https://github.com/playX18/capyscheme.git --depth=1
 WORKDIR /build/capyscheme
-RUN make PREFIX=/usr/other
-RUN make PREFIX=/usr/other install
+RUN ./bootstrap.sh --sysroot /usr/other
+RUN stage-2/capy install --toolchain stage-2 --prefix /usr/other
 
 FROM alpine
+RUN apk add binutils libgcc
 COPY --from=build /usr/other/ /usr/other/
 ENV PATH=/usr/other/bin:${PATH}
 COPY scheme-banner /usr/local/bin/
+COPY scheme-r7rs /usr/local/bin/
 CMD ["scheme-banner"]

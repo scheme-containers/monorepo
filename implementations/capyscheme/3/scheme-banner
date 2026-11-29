@@ -1,0 +1,3 @@
+#!/bin/sh
+capy --help | sed -n 1p
+exec capy "$@"
